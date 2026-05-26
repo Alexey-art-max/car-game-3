@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Машинка на холмах</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            max-width: 500px;
+            height: 100vh;
+            max-height: 700px;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #87CEEB;
+            border-radius: 12px;
+        }
+        #controls {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 10;
+            display: none;
+        }
+        .btn {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.25);
+            border: 2px solid rgba(255,255,255,0.5);
+            color: white;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            backdrop-filter: blur(10px);
+            transition: background 0.1s;
+        }
+        .btn:active {
+            background: rgba(255,255,255,0.5);
+        }
+        .btn-jump {
+            width: 85px;
+            height: 85px;
+            background: rgba(255,60,60,0.3);
+            border-color: rgba(255,100,100,0.6);
+            font-size: 18px;
+            font-weight: bold;
+        }
+        #ui {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+            pointer-events: none;
+            flex-wrap: wrap;
+            gap: 5px;
+            display: none;
+        }
+        .ui-text {
+            background: rgba(0,0,0,0.5);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            backdrop-filter: blur(5px);
+        }
+        #fuelBar {
+            position: absolute;
+            top: 60px;
+            left: 15px;
+            right: 15px;
+            height: 12px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+            z-index: 10;
+            overflow: hidden;
+            pointer-events: none;
+            backdrop-filter: blur(5px);
+            display: none;
+        }
+        #fuelFill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444, #ffaa00, #44ff44);
+            border-radius: 10px;
+            transition: width 0.3s;
+            width: 100%;
+        }
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.85);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 20;
+            display: none;
+            backdrop-filter: blur(10px);
+        }
+        #gameOver h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        #gameOver p {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        #restartBtn, #menuBtn {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px;
+        }
+        #menuBtn {
+            background: #4488ff;
+        }
+        #menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        #menu h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        #menu .subtitle {
+            font-size: 16px;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+        .car-select {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .car-card {
+            background: rgba(255,255,255,0.1);
+            border: 3px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            width: 130px;
+            backdrop-filter: blur(10px);
+        }
+        .car-card:hover, .car-card.selected {
+            border-color: #ffaa00;
+            background: rgba(255,170,0,0.2);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255,170,0,0.3);
+        }
+        .car-card.selected {
+            border-color: #ff6600;
+            background: rgba(255,100,0,0.3);
+            box-shadow: 0 10px 40px rgba(255,100,0,0.4);
+        }
+        .car-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+        }
+        .car-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .car-stats {
+            font-size: 12px;
+            color: #ccc;
+            line-height: 1.5;
+        }
+        .car-stat {
+            display: flex;
+            justify-content: space-between;
+        }
+        #playBtn {
+            background: linear-gradient(135deg, #ff6600, #ff3300);
+            color: white;
+            border: none;
+            padding: 15px 60px;
+            font-size: 22px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            letter-spacing: 1px;
+            box-shadow: 0 5px 20px rgba(255,50,0,0.4);
+            transition: transform 0.2s;
+        }
+        #playBtn:active {
+            transform: scale(0.95);
+        }
+        #playBtn:disabled {
+            background: #555;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="ui">
+            <span class="ui-text">🏆 <span id="scoreText">0</span></span>
+            <span class="ui-text">⭐ <span id="coinsText">0</span></span>
+            <span class="ui-text">⚡ <span id="speedText">5</span></span>
+        </div>
+        <div id="fuelBar">
+            <div id="fuelFill"></div>
+        </div>
+        <div id="controls">
+            <div class="btn" id="btnLeft">◀</div>
+            <div class="btn btn-jump" id="btnJump">ПРЫЖОК</div>
+            <div class="btn" id="btnRight">▶</div>
+        </div>
+        <div id="gameOver">
+            <h2>🏁 Топливо кончилось!</h2>
+            <p>Счёт: <span id="finalScore">0</span></p>
+            <p>Собрано канистр: <span id="finalCoins">0</span></p>
+            <button id="restartBtn">🔄 Играть снова</button>
+            <button id="menuBtn">🏠 В меню</button>
+        </div>
+        <div id="menu">
+            <h1>🚗 Машинка на холмах</h1>
+            <p class="subtitle">Выбери свою машину</p>
+            <div class="car-select">
+                <div class="car-card" data-car="0">
+                    <div class="car-icon">🚗</div>
+                    <div class="car-name">Хэтчбек</div>
+                    <div class="car-stats">
+                        <div class="car-stat"><span>Скорость:</span><span>⭐⭐⭐</span></div>
+                        <div class="car-stat"><span>Бак:</span><span>⭐⭐</span></div>
+                        <div class="car-stat"><span>Прыжок:</span><span>⭐⭐⭐</span></div>
+                    </div>
+                </div>
+                <div class="car-card selected" data-car="1">
+                    <div class="car-icon">🚙</div>
+                    <div class="car-name">Седан</div>
+                    <div class="car-stats">
+                        <div class="car-stat"><span>Скорость:</span><span>⭐⭐</span></div>
+                        <div class="car-stat"><span>Бак:</span><span>⭐⭐⭐</span></div>
+                        <div class="car-stat"><span>Прыжок:</span><span>⭐⭐</span></div>
+                    </div>
+                </div>
+                <div class="car-card" data-car="2">
+                    <div class="car-icon">🚛</div>
+                    <div class="car-name">Самосвал</div>
+                    <div class="car-stats">
+                        <div class="car-stat"><span>Скорость:</span><span>⭐</span></div>
+                        <div class="car-stat"><span>Бак:</span><span>⭐⭐⭐⭐⭐</span></div>
+                        <div class="car-stat"><span>Прыжок:</span><span>⭐</span></div>
+                    </div>
+                </div>
+            </div>
+            <button id="playBtn">🏁 ИГРАТЬ</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const W = 800;
+        const H = 600;
+        canvas.width = W;
+        canvas.height = H;
+
+        const keys = { left: false, right: false };
+
+        // Типы машин
+        const carTypes = [
+            {
+                name: 'hatchback',
+                speed: 7,
+                maxFuel: 100,
+                fuelConsumption: 0.08,
+                jumpPower: -15,
+                width: 60,
+                height: 30,
+                color: '#FF4444',
+                colorDark: '#AA1111',
+                cabinColor: '#FF6666',
+                mass: 1
+            },
+            {
+                name: 'sedan',
+                speed: 5,
+                maxFuel: 150,
+                fuelConsumption: 0.07,
+                jumpPower: -13,
+                width: 75,
+                height: 33,
+                color: '#4488FF',
+                colorDark: '#1144AA',
+                cabinColor: '#66AAFF',
+                mass: 1.2
+            },
+            {
+                name: 'dumpTruck',
+                speed: 3,
+                maxFuel: 250,
+                fuelConsumption: 0.12,
+                jumpPower: -10,
+                width: 90,
+                height: 40,
+                color: '#FF8800',
+                colorDark: '#AA5500',
+                cabinColor: '#FFAA44',
+                mass: 2
+            }
+        ];
+
+        let selectedCar = 1; // Седан по умолчанию
+
+        // Машинка
+        let car = {
+            x: 150,
+            y: 300,
+            width: 75,
+            height: 33,
+            vy: 0,
+            onGround: true,
+            speed: 5,
+            maxFuel: 150,
+            fuel: 150,
+            fuelConsumption: 0.07,
+            jumpPower: -13,
+            gravity: 0.7,
+            score: 0,
+            coins: 0,
+            color: '#4488FF',
+            colorDark: '#1144AA',
+            cabinColor: '#66AAFF',
+            carType: 1,
+            mass: 1.2
+        };
+
+        let offset = 0;
+        let groundPoints = [];
+        let collectibles = [];
+        let gameOver = false;
+        let gameStarted = false;
+
+        // Генерация плавного ландшафта
+        function generateHillSegment(startX, length) {
+            const points = [];
+            const amplitude = 25 + Math.random() * 30; // Уменьшено с 50+40
+            const freq1 = 0.003 + Math.random() * 0.002; // Уменьшено с 0.006+0.004
+            const freq2 = 0.006 + Math.random() * 0.004; // Уменьшено с 0.012+0.008
+            const freq3 = 0.01 + Math.random() * 0.005; // Уменьшено с 0.02+0.01
+            const phase1 = Math.random() * Math.PI * 2;
+            const phase2 = Math.random() * Math.PI * 2;
+            const phase3 = Math.random() * Math.PI * 2;
+
+            for (let x = startX; x < startX + length; x += 8) {
+                const hill1 = amplitude * Math.sin(x * freq1 + phase1);
+                const hill2 = amplitude * 0.3 * Math.sin(x * freq2 + phase2); // Уменьшено с 0.4
+                const hill3 = amplitude * 0.15 * Math.sin(x * freq3 + phase3); // Уменьшено с 0.2
+                const y = H / 2 + 80 + hill1 + hill2 + hill3;
+                points.push({ x, y });
+            }
+            return points;
+        }
+
+        // Генерация собираемых предметов (меньше канистр)
+        function generateCollectibles(startX, length) {
+            const items = [];
+            const count = 2 + Math.floor(Math.random() * 3); // Уменьшено с 3+5
+
+            for (let i = 0; i < count; i++) {
+                const x = startX + 50 + Math.random() * (length - 100);
+                let groundY = H / 2 + 80;
+                for (let j = 0; j < groundPoints.length - 1; j++) {
+                    if (groundPoints[j].x <= x && groundPoints[j + 1].x >= x) {
+                        const t = (x - groundPoints[j].x) / (groundPoints[j + 1].x - groundPoints[j].x);
+                        groundY = groundPoints[j].y + (groundPoints[j + 1].y - groundPoints[j].y) * t;
+                        break;
+                    }
+                }
+
+                // 30% шанс на канистру, 70% на монету
+                const type = Math.random() < 0.3 ? 'fuel' : 'coin';
+                items.push({
+                    x,
+                    y: groundY - 40 - Math.random() * 60,
+                    type,
+                    collected: false,
+                    bobOffset: Math.random() * Math.PI * 2
+                });
+            }
+            return items;
+        }
+
+        function initGame() {
+            groundPoints = [];
+            collectibles = [];
+            offset = 0;
+
+            // Применяем параметры выбранной машины
+            const ct = carTypes[selectedCar];
+            car.width = ct.width;
+            car.height = ct.height;
+            car.speed = ct.speed;
+            car.maxFuel = ct.maxFuel;
+            car.fuel = ct.maxFuel;
+            car.fuelConsumption = ct.fuelConsumption;
+            car.jumpPower = ct.jumpPower;
+            car.color = ct.color;
+            car.colorDark = ct.colorDark;
+            car.cabinColor = ct.cabinColor;
+            car.carType = selectedCar;
+            car.mass = ct.mass;
+            car.gravity = 0.7 * ct.mass;
+
+            car.y = 300;
+            car.vy = 0;
+            car.onGround = true;
+            car.score = 0;
+            car.coins = 0;
+            gameOver = false;
+            gameStarted = true;
+
+            // Генерируем начальные сегменты
+            for (let seg = -2; seg < 5; seg++) {
+                const segStart = seg * 600;
+                const newPoints = generateHillSegment(segStart, 600);
+                groundPoints = groundPoints.concat(newPoints);
+                const items = generateCollectibles(segStart, 600);
+                collectibles = collectibles.concat(items);
+            }
+
+            groundPoints.sort((a, b) => a.x - b.x);
+            groundPoints = groundPoints.filter((p, i, arr) => {
+                if (i === 0) return true;
+                return p.x !== arr[i - 1].x;
+            });
+
+            // Показываем игровые элементы
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('controls').style.display = 'flex';
+            document.getElementById('ui').style.display = 'flex';
+            document.getElementById('fuelBar').style.display = 'block';
+        }
+
+        function goToMenu() {
+            gameStarted = false;
+            gameOver = false;
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('menu').style.display = 'flex';
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('ui').style.display = 'none';
+            document.getElementById('fuelBar').style.display = 'none';
+        }
+
+        function ensureTerrain() {
+            if (!gameStarted || gameOver) return;
+            const viewLeft = offset - 200;
+            const viewRight = offset + W + 400;
+
+            while (groundPoints.length > 0 && groundPoints[0].x > viewLeft) {
+                const newSeg = generateHillSegment(groundPoints[0].x - 600, 600);
+                groundPoints = newSeg.concat(groundPoints);
+                const items = generateCollectibles(groundPoints[0].x, 600);
+                collectibles = collectibles.concat(items);
+            }
+
+            while (groundPoints.length > 0 && groundPoints[groundPoints.length - 1].x < viewRight) {
+                const lastX = groundPoints[groundPoints.length - 1].x;
+                const newSeg = generateHillSegment(lastX, 600);
+                groundPoints = groundPoints.concat(newSeg);
+                const items = generateCollectibles(lastX, 600);
+                collectibles = collectibles.concat(items);
+            }
+
+            groundPoints = groundPoints.filter(p => p.x > viewLeft - 1000 && p.x < viewRight + 1000);
+            collectibles = collectibles.filter(c => c.x > viewLeft - 500 && c.x < viewRight + 500);
+        }
+
+        function getGroundY(worldX) {
+            for (let i = 0; i < groundPoints.length - 1; i++) {
+                const p1 = groundPoints[i];
+                const p2 = groundPoints[i + 1];
+                if (p1.x <= worldX && p2.x >= worldX) {
+                    const t = (worldX - p1.x) / (p2.x - p1.x);
+                    return p1.y + (p2.y - p1.y) * t;
+                }
+            }
+            return H / 2 + 80;
+        }
+
+        function update() {
+            if (!gameStarted || gameOver) return;
+
+            // Расход топлива при движении
+            if (keys.left || keys.right) {
+                car.fuel -= car.fuelConsumption * (car.speed / 5);
+                if (car.fuel <= 0) {
+                    car.fuel = 0;
+                    endGame();
+                    return;
+                }
+            }
+
+            // Движение
+            if (keys.left) {
+                offset -= car.speed;
+                car.score += car.speed;
+            }
+            if (keys.right) {
+                offset += car.speed;
+                car.score += car.speed;
+            }
+
+            // Гравитация (зависит от массы)
+            car.vy += car.gravity;
+            car.y += car.vy;
+
+            const carWorldX = offset + car.x + car.width / 2;
+            const groundY = getGroundY(carWorldX);
+
+            if (car.y + car.height >= groundY) {
+                car.y = groundY - car.height;
+                car.vy = 0;
+                car.onGround = true;
+            }
+
+            // Сбор предметов
+            const carScreenX = car.x;
+            const carScreenY = car.y;
+            const carCenterX = carScreenX + car.width / 2;
+            const carCenterY = carScreenY + car.height / 2;
+
+            for (let item of collectibles) {
+                if (item.collected) continue;
+                const itemScreenX = item.x - offset;
+                const itemScreenY = item.y + Math.sin(Date.now() / 500 + item.bobOffset) * 5;
+
+                const dx = carCenterX - itemScreenX;
+                const dy = carCenterY - itemScreenY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < 50) {
+                    item.collected = true;
+                    if (item.type === 'fuel') {
+                        // Одна канистра = полбака
+                        car.fuel = Math.min(car.maxFuel, car.fuel + car.maxFuel * 0.5);
+                    } else {
+                        car.coins += 1;
+                        car.score += 50;
+                    }
+                }
+            }
+
+            collectibles = collectibles.filter(c => !c.collected || c.x > offset - 200);
+            ensureTerrain();
+        }
+
+        function endGame() {
+            gameOver = true;
+            document.getElementById('finalScore').textContent = Math.floor(car.score);
+            document.getElementById('finalCoins').textContent = car.coins;
+            document.getElementById('gameOver').style.display = 'block';
+            document.getElementById('controls').style.display = 'none';
+        }
+
+        function draw() {
+            // Небо
+            const gradient = ctx.createLinearGradient(0, 0, 0, H);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(1, '#E0F0FF');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, W, H);
+
+            // Облака
+            ctx.fillStyle = 'rgba(255,255,255,0.7)';
+            drawCloud(100 - (offset * 0.08) % 900, 60, 1);
+            drawCloud(380 - (offset * 0.12) % 900, 35, 0.7);
+            drawCloud(620 - (offset * 0.1) % 900, 70, 0.9);
+
+            // Солнце
+            ctx.fillStyle = '#FFE484';
+            ctx.beginPath();
+            ctx.arc(680, 80, 45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFF5C0';
+            ctx.beginPath();
+            ctx.arc(680, 80, 55, 0, Math.PI * 2);
+            ctx.globalAlpha = 0.3;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            if (gameStarted) {
+                // Земля
+                ctx.beginPath();
+                let firstDrawn = false;
+                for (let i = 0; i < groundPoints.length; i++) {
+                    const sx = groundPoints[i].x - offset;
+                    const sy = groundPoints[i].y;
+                    if (sx >= -50 && sx <= W + 50) {
+                        if (!firstDrawn) {
+                            ctx.moveTo(sx, sy);
+                            firstDrawn = true;
+                        } else {
+                            ctx.lineTo(sx, sy);
+                        }
+                    }
+                }
+                if (firstDrawn) {
+                    ctx.lineTo(W + 100, H + 50);
+                    ctx.lineTo(-100, H + 50);
+                    ctx.closePath();
+                    const groundGradient = ctx.createLinearGradient(0, H / 2, 0, H);
+                    groundGradient.addColorStop(0, '#4CAF50');
+                    groundGradient.addColorStop(0.3, '#388E3C');
+                    groundGradient.addColorStop(1, '#2E7D32');
+                    ctx.fillStyle = groundGradient;
+                    ctx.fill();
+                }
+
+                // Линия травы
+                ctx.strokeStyle = '#66BB6A';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                firstDrawn = false;
+                for (let i = 0; i < groundPoints.length; i++) {
+                    const sx = groundPoints[i].x - offset;
+                    const sy = groundPoints[i].y;
+                    if (sx >= -50 && sx <= W + 50) {
+                        if (!firstDrawn) {
+                            ctx.moveTo(sx, sy);
+                            firstDrawn = true;
+                        } else {
+                            ctx.lineTo(sx, sy);
+                        }
+                    }
+                }
+                ctx.stroke();
+
+                drawCollectibles();
+                drawCar();
+
+                // UI
+                document.getElementById('scoreText').textContent = Math.floor(car.score);
+                document.getElementById('coinsText').textContent = car.coins;
+                document.getElementById('speedText').textContent = car.speed;
+                const fuelPercent = (car.fuel / car.maxFuel) * 100;
+                document.getElementById('fuelFill').style.width = fuelPercent + '%';
+
+                const fuelFill = document.getElementById('fuelFill');
+                if (fuelPercent < 20) {
+                    fuelFill.style.background = 'linear-gradient(90deg, #ff0000, #ff4444)';
+                } else if (fuelPercent < 50) {
+                    fuelFill.style.background = 'linear-gradient(90deg, #ff4400, #ffaa00)';
+                } else {
+                    fuelFill.style.background = 'linear-gradient(90deg, #ffaa00, #44ff44)';
+                }
+            }
+        }
+
+        function drawCollectibles() {
+            if (!gameStarted) return;
+            const time = Date.now();
+            for (let item of collectibles) {
+                if (item.collected) continue;
+                const sx = item.x - offset;
+                const sy = item.y + Math.sin(time / 500 + item.bobOffset) * 5;
+
+                if (sx < -30 || sx > W + 30) continue;
+
+                if (item.type === 'fuel') {
+                    ctx.save();
+                    ctx.translate(sx, sy);
+                    ctx.fillStyle = 'rgba(255,200,0,0.3)';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#FF6B35';
+                    ctx.fillRect(-14, -12, 28, 24);
+                    ctx.strokeStyle = '#CC4400';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(-14, -12, 28, 24);
+                    ctx.fillStyle = '#FF6B35';
+                    ctx.fillRect(-5, -20, 10, 9);
+                    ctx.strokeStyle = '#CC4400';
+                    ctx.strokeRect(-5, -20, 10, 9);
+                    ctx.fillStyle = '#333';
+                    ctx.fillRect(-6, -23, 12, 4);
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 11px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⛽', 0, 5);
+                    ctx.restore();
+                } else {
+                    ctx.save();
+                    ctx.translate(sx, sy);
+                    ctx.fillStyle = 'rgba(255,215,0,0.3)';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                    const coinGrad = ctx.createRadialGradient(-2, -2, 2, 0, 0, 14);
+                    coinGrad.addColorStop(0, '#FFE44D');
+                    coinGrad.addColorStop(0.7, '#FFB300');
+                    coinGrad.addColorStop(1, '#E68900');
+                    ctx.fillStyle = coinGrad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#B87000';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.fillStyle = '#B87000';
+                    ctx.font = 'bold 14px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('$', 0, 1);
+                    ctx.restore();
+                }
+            }
+        }
+
+        function drawCloud(x, y, scale) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+            ctx.beginPath();
+            ctx.arc(0, 0, 25, 0, Math.PI * 2);
+            ctx.arc(30, -10, 30, 0, Math.PI * 2);
+            ctx.arc(60, 0, 25, 0, Math.PI * 2);
+            ctx.arc(30, 10, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawCar() {
+            if (!gameStarted) return;
+            const { x, y, width, height, color, colorDark, cabinColor } = car;
+            const carWorldX = offset + x + width / 2;
+            const groundY = getGroundY(carWorldX);
+            const angle = Math.atan2(
+                getGroundY(carWorldX + 10) - getGroundY(carWorldX - 10),
+                20
+            );
+
+            ctx.save();
+            ctx.translate(x + width / 2, y + height / 2);
+            ctx.rotate(angle * 0.6);
+
+            // Тень
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.ellipse(0, height / 2 + 4, width / 2 + 4, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Кузов самосвала или обычный корпус
+            if (car.carType === 2) {
+                // Самосвал — высокий кузов
+                const bodyGrad = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
+                bodyGrad.addColorStop(0, color);
+                bodyGrad.addColorStop(0.6, colorDark);
+                bodyGrad.addColorStop(1, '#884400');
+                ctx.fillStyle = bodyGrad;
+                roundRect(-width / 2, -height / 2, width, height, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#663300';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Кузов-ёмкость
+                ctx.fillStyle = '#CC6600';
+                roundRect(-width / 2 + 5, -height / 2 - 8, width / 2, height / 2 + 8, 4);
+                ctx.fill();
+                ctx.strokeStyle = '#884400';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Кабина
+                ctx.fillStyle = cabinColor;
+                roundRect(width / 2 - 24, -height / 2 - 14, 26, 20, 5);
+                ctx.fill();
+                ctx.strokeStyle = colorDark;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Окно
+                ctx.fillStyle = '#AADDFF';
+                roundRect(width / 2 - 20, -height / 2 - 12, 16, 14, 3);
+                ctx.fill();
+            } else {
+                // Хэтчбек и седан
+                const bodyGrad = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
+                bodyGrad.addColorStop(0, color);
+                bodyGrad.addColorStop(0.5, colorDark);
+                bodyGrad.addColorStop(1, '#880000');
+                ctx.fillStyle = bodyGrad;
+                roundRect(-width / 2, -height / 2, width, height, 8);
+                ctx.fill();
+                ctx.strokeStyle = colorDark;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Кабина
+                ctx.fillStyle = cabinColor;
+                if (car.carType === 0) {
+                    // Хэтчбек — короткая кабина сзади
+                    roundRect(width / 2 - 20, -height / 2 - 11, 22, 17, 4);
+                } else {
+                    // Седан — длинная кабина
+                    roundRect(width / 2 - 28, -height / 2 - 12, 28, 18, 4);
+                }
+                ctx.fill();
+                ctx.strokeStyle = colorDark;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Окно
+                ctx.fillStyle = '#AADDFF';
+                if (car.carType === 0) {
+                    roundRect(width / 2 - 16, -height / 2 - 9, 14, 11, 2);
+                } else {
+                    roundRect(width / 2 - 24, -height / 2 - 10, 18, 12, 2);
+                }
+                ctx.fill();
+            }
+
+            // Фара
+            ctx.fillStyle = '#FFFFAA';
+            ctx.beginPath();
+            ctx.arc(width / 2 - 4, -2, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#CC8800';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Колёса (разные размеры для разных машин)
+            const wheelR = car.carType === 2 ? 12 : 9;
+            drawWheel(-width / 2 + 14, height / 2, wheelR);
+            drawWheel(width / 2 - 14, height / 2, wheelR);
+
+            ctx.restore();
+        }
+
+        function drawWheel(wx, wy, r) {
+            ctx.fillStyle = '#222222';
+            ctx.beginPath();
+            ctx.arc(wx, wy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#888888';
+            ctx.beginPath();
+            ctx.arc(wx, wy, r * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#AAAAAA';
+            ctx.lineWidth = 1.5;
+            const time = Date.now() / 200;
+            for (let i = 0; i < 4; i++) {
+                const a = time + (i * Math.PI) / 2;
+                ctx.beginPath();
+                ctx.moveTo(wx, wy);
+                ctx.lineTo(wx + Math.cos(a) * r * 0.9, wy + Math.sin(a) * r * 0.9);
+                ctx.stroke();
+            }
+        }
+
+        function roundRect(x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function jump() {
+            if (car.onGround && !gameOver && gameStarted) {
+                car.vy = car.jumpPower;
+                car.onGround = false;
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // === Выбор машины в меню ===
+        document.querySelectorAll('.car-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.car-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedCar = parseInt(card.dataset.car);
+            });
+        });
+
+        document.getElementById('playBtn').addEventListener('click', () => {
+            initGame();
+        });
+
+        // === Игровое управление ===
+        document.getElementById('btnLeft').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            keys.left = true;
+        });
+        document.getElementById('btnLeft').addEventListener('pointerup', (e) => {
+            e.preventDefault();
+            keys.left = false;
+        });
+        document.getElementById('btnLeft').addEventListener('pointerleave', () => {
+            keys.left = false;
+        });
+
+        document.getElementById('btnRight').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            keys.right = true;
+        });
+        document.getElementById('btnRight').addEventListener('pointerup', (e) => {
+            e.preventDefault();
+            keys.right = false;
+        });
+        document.getElementById('btnRight').addEventListener('pointerleave', () => {
+            keys.right = false;
+        });
+
+        document.getElementById('btnJump').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            jump();
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            initGame();
+        });
+
+        document.getElementById('menuBtn').addEventListener('click', () => {
+            goToMenu();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameStarted) return;
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') {
+                e.preventDefault();
+                jump();
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+        });
+
+        document.body.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+        // Запуск
+        gameLoop();
+    </script>
+</body>
+</html>
